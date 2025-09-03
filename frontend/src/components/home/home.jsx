@@ -11,25 +11,15 @@ import "./home.css";
 
 function Home(){
 
-   const navigate=useNavigate();
-   const [loggeduser,setLoggedUser]=useState('');
-   useEffect(()=>{
-    setLoggedUser(localStorage.getItem('loggeduser'));//brings the name from localStorage
-   },[])
+//    const navigate=useNavigate();
+//    const [user,setUser]=useState('');
+   
+//    useEffect(()=>{
+//     setUser(localStorage.getItem('user'));//brings the name from localStorage
 
-   const handleLogout=(e)=>{
+//    },[])
 
-    //remove the user from localStorage
-    localStorage.removeItem('token');
-    localStorage.removeItem('loggeduser');
-    handleSuccess("Logout Successful");//add toast to make it appear
-    setTimeout(()=>{
-        navigate('/login');
-    },2000)
-
-
-   }
-
+   
     return(
         <>
         <Navbar/>

@@ -3,49 +3,63 @@ import { FaTrash } from "react-icons/fa";
 import "./todoAppDetails.css";
 
 function TodoAppDetails() {
-  const [tasks, setTasks] = useState([]); 
+  const [tasks, setTasks] = useState([]);
   const [newTask, setNewTask] = useState("");
-
   
+  const user = JSON.parse(localStorage.getItem("user"));
+
   useEffect(() => {
-    const savedTasks = localStorage.getItem("tasks");
-    if (savedTasks) {
-      setTasks(JSON.parse(savedTasks));
-    }
-  }, []);
+    const fetchUserTodo = () => {
+      if (user?.userId) {
+        const url = `http://localhost:8080/todo/${user?.userId}`;
+        fetch(url, {
+          method: "GET",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        })
+          .then(async (res) => {
+            const data = await res.json(); // fetched userTasks
+            console.log("------res in fetchUserTodo---", res);
+            console.log("------data in fetchUserTodo---", data);
 
- 
-  useEffect(() => {
-    if(tasks.length>0)
-    localStorage.setItem("tasks", JSON.stringify(tasks));
-  }, [tasks]);
+            setTasks(data);
+          })
+          .catch((error) => {
+            console.log("--------Error in Fetching--", error);
+          });
+      }
+    };
+    fetchUserTodo();
+  }, [user?.userId]);
 
-  function isUserLoggedIn(){
-    const token=localStorage.getItem("token");
-    if(token){
-      console.log("Access Token",token);
-      return token;
-    }else{
-      console.log("User Not Logged In");
-      return null;
-    }
-  }
+  async function addTaskInDB(task) {
+    console.log(
+      "-------------------FETCHIMGGGGGG---------------",
+      JSON.stringify(task)
+    );
+    if (user?.userId) {
+      try {
+        const url = "http://localhost:8080/todo";
+        const response = await fetch(url, {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(task),
+        });
+        const result = await response.json();//converted to string now can send to console
+        console.log("------------ Got Server Response----- ", result);
 
-  //sending the token to server side for validation
-  async function addTaskInDB(task){
-    const token=isUserLoggedIn();
-    http://localhost:5174/todoappdetails
-    console.log("-------------------FETCHIMGGGGGG---------------",JSON.stringify(task))
-    if(token){
-      const url="http://localhost:8080/todo"
-      const response=await fetch(url,{
-        method:"POST",
-        headers:{
-         "Authorization":`Bearer ${token}`,
-         "Content-Type": "application/json",
-        },
-        body:JSON.stringify(task)
-      })
+        const { success } = result;
+        if (success) {
+          setTasks((prev) => [...prev, result.task]);
+        }
+      } catch (error) {
+        console.log("---------Authentication Failed---", error);
+      }
     }
   }
 
@@ -57,26 +71,59 @@ function TodoAppDetails() {
     if (newTask.trim() === "") return;
 
     const newTaskObj = {
-      id: Date.now(), // unique id
       name: newTask,
       isCompleted: false,
+     
     };
 
-    setTasks([...tasks, newTaskObj]);
-    addTaskInDB(newTaskObj)
+    addTaskInDB(newTaskObj);
+  
     setNewTask(""); // clear input after adding
   }
 
-  function deleteTask(id) {
-    setTasks(tasks.filter((task) => task.id !== id));
+  function deleteTask(taskId) {
+    if (user?.userId) {
+      const url = `http://localhost:8080/todo/${taskId}`;
+      fetch(url, {
+        method: "DELETE",
+        credentials: "include",
+        headers: {
+          "content-type": "application/json",
+        },
+      })
+        .then(async (res) => {
+          const data = await res.json();
+          console.log("----DEleted data----", data);
+          console.log("---Res from React delete--", res);
+          if (data.success) {
+            setTasks((prev) => prev.filter((task) => task._id !== taskId)); 
+          }
+        })
+        .catch((err) => console.log("----Error in todo deletion---", err));
+    }
   }
 
-  function toggleCompleted(id) {
-    setTasks(
-      tasks.map((task) =>
-        task.id === id ? { ...task, isCompleted: !task.isCompleted } : task
-      )
-    );
+  async function toggleCompleted(task) {
+    try {
+      const updatedTask = { ...task, isCompleted: !task.isCompleted };
+
+      const res = await fetch(`http://localhost:8080/todo/${task._id}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updatedTask),
+      });
+
+      const result = await res.json();
+      console.log('--Result from toggleComplete--',result);
+      if (result.success) {
+        setTasks((prev) =>
+          prev.map((t) => (t._id === task._id ? result.task : t))
+        );
+      }
+    } catch (err) {
+      console.error("Error updating task:", err);
+    }
   }
 
   return (
@@ -86,11 +133,11 @@ function TodoAppDetails() {
       <div className="input-container">
         <input
           type="text"
-          value={newTask}
+          value={newTask}//got it fromm the client typed input
           placeholder="Enter a Task.."
           onChange={handleInputChange}
           onKeyDown={(e) => e.key === "Enter" && addTask()}
-        /> 
+        />
 
         <button className="add-button" onClick={addTask}>
           Add
@@ -100,14 +147,25 @@ function TodoAppDetails() {
       <div className="lists-container">
         <ol>
           {tasks.map((task) => (
-            <li key={task.id} className={task.isCompleted ? "completed" : "not-completed"}>
+            <li
+              key={task?._id}
+              className={task.isCompleted ? "completed" : "not-completed"}
+            >
               <span>{task.name}</span>
 
-              <button  className="complete-btn" onClick={() => toggleCompleted(task.id)}>
+              <button
+                className="complete-btn"
+                onClick={() => toggleCompleted(task)}
+              >
                 {task.isCompleted ? "Completed" : "Complete"}
               </button>
 
-              <button className="delete-btn" onClick={() => deleteTask(task.id)}><FaTrash/> </button>
+              <button
+                className="delete-btn"
+                onClick={() => deleteTask(task?._id)}//set the key of each list on task?._id so on click we can get the taskId
+              >
+                <FaTrash />{" "}
+              </button>
             </li>
           ))}
         </ol>

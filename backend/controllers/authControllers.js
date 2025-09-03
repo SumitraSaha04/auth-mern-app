@@ -46,23 +46,28 @@ const login=async(req,res)=>{
          return res.status(403).json({message:"Wrong Password!",success:false})
        }
 
-       //Now authentication done 
+       //Now verification of existing user  done 
        //So generate Token
        //also add secret key to .env
        const jwt=token.sign(
         {email:existingUser.email,_id:existingUser._id},
         process.env.JWT_SECRET_KEY,
-        {expiresIn:"5m"}
+        {expiresIn:"1m"}
        );
 
-       const refreshToken=token.sign({email:existingUser.email,_id:existingUser._id,tokenId:uuidv4()},
+       const refreshToken=token.sign(
+        {email:existingUser.email,_id:existingUser._id},
         process.env.JWT_REFRESH_KEY,
-        {expiresIn:"24h"},
+        {expiresIn:"5m"},
+        );
         
-       );
-
-
-       res.status(200).cookie("refreshToken",refreshToken,{httpOnly:true,sameSite:'strict',secure:true}).json({message:"Login Successful",success:true,jwt,email,name:existingUser.name,refreshToken});
+       res.header("Access-Control-Allow-Credentials", "true");
+       res.cookie("refreshToken",refreshToken,{httpOnly:true,sameSite:'strict',secure:false});
+       res.cookie("accessToken",jwt,{httpOnly:true,sameSite:'strict',secure:false});
+       res.status(200).json({message:"Login Successful",success:true,user:{
+        email: existingUser?.email,
+        userId: existingUser?._id
+       }});
 
     }catch(err){
         console.log(err);
@@ -72,6 +77,8 @@ const login=async(req,res)=>{
         } )
     }
 }
+
+
 
 module.exports={
     signup,login

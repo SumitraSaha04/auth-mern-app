@@ -1,8 +1,10 @@
 const mongoose =require('mongoose');
 
 const TodoSchema=new mongoose.Schema({
+
     name:String,
     isCompleted:Boolean,
+    userId:String,
 });
 
 

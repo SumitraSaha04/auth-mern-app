@@ -13,4 +13,5 @@ router.post('/signup', signupValidation,signup);
 
 
 
+
 module.exports=router;//all the routes are exported
